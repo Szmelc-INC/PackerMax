@@ -1,12 +1,7 @@
 #!/bin/bash
 
 # PackerMax: Compress, split, and extract archives
-# Flags:
-#   --password="mypassword" (Default: "siusiak")
-#   --no-password (Disables password protection for ZIP)
-#   --split=Xmb (Splits archive)
-#   --extract (Detects and extracts split archives)
-#   --bashupload (Uploads packed files to bashupload.com)
+# Without arguments it only prints the help (see usage below); packing needs an explicit argument.
 
 ARCHIVE_NAME="dir"
 DEFAULT_FORMAT="zip"
@@ -16,6 +11,48 @@ USE_PASSWORD=true
 SPLIT_SIZE=""
 EXTRACT_MODE=false
 UPLOAD_MODE=false
+
+usage() {
+    local prog="${0##*/}"
+    cat <<EOF
+PackerMax: compress, split and extract archives
+
+Usage: $prog [FORMAT] [OPTIONS]
+
+Packs the current directory into .packed/ (hidden files at its top level are skipped).
+Without arguments it prints this help and touches nothing.
+
+Formats:
+  zip                    password-protected unless --no-password (default format)
+  tar.gz tar.xz tar.bz2  never password-protected
+
+Options:
+  --password=PASSWORD  ZIP password (default: $PASSWORD)
+  --no-password        create the ZIP without a password
+  --split=SIZE         split the archive into parts, e.g. --split=10mb
+  --extract            join and extract the split archive from .packed/
+  --bashupload         upload the packed files to bashupload.com
+  -h, --help           show this help
+
+Examples:
+  $prog zip              pack the current directory as .packed/dir.zip
+  $prog tar.xz --split=100mb
+  $prog --extract
+EOF
+}
+
+# A bare call (e.g. a click in the application menu, which starts in $HOME) must not pack anything.
+if (($# == 0)); then
+    usage
+    exit 0
+fi
+
+# Help wins over every other argument.
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help|help) usage; exit 0 ;;
+    esac
+done
 
 # Parse arguments
 for arg in "$@"; do
@@ -42,8 +79,7 @@ for arg in "$@"; do
             FORMAT="$arg"
             ;;
         *)
-            echo "Unknown option: $arg"
-            echo "Usage: ./PackerMax [zip|tar.gz|tar.xz|tar.bz2] [--password=PASSWORD] [--no-password] [--split=Xmb] [--extract] [--bashupload]"
+            echo "Unknown option: $arg (see ${0##*/} --help)" >&2
             exit 1
             ;;
     esac
